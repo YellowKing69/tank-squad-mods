@@ -19,7 +19,7 @@ namespace TankSquadPotatoVFX
     public class Plugin : BasePlugin
     {
         public const string Guid = "potatovfx.tanksquad";
-        public const string Version = "1.4.3";
+        public const string Version = "1.4.4";
 
         internal static ManualLogSource L;
         internal static Plugin Instance;
@@ -649,6 +649,10 @@ namespace TankSquadPotatoVFX
                 { vfx.enabled = !(noSmoke || smokeAlpha <= 0f); continue; }
                 if (!OrigScale.ContainsKey(t.Pointer)) OrigScale[t.Pointer] = t.localScale;
                 t.localScale = OrigScale[t.Pointer] * k;
+                // The glow itself lives in the effect's own settings (the effect draws in world space, so the object's
+                // scale above only reaches the shell mesh): size-like settings follow GlowScale, brightness-like ones
+                // (intensity / emission / colour) follow GlowIntensity.
+                GlowProps(vfx, k, glow);
                 // Trails that carry their smoke inside the same effect (e.g. rockets) have a switch for it.
                 VfxBool(vfx, "Turn Off Smoke", true, noSmoke || smokeAlpha <= 0f);
             }
@@ -709,6 +713,85 @@ namespace TankSquadPotatoVFX
             catch { }
         }
 
+        private static readonly Dictionary<string, List<(string name, string type)>> PropCache = new();
+        private static readonly Dictionary<(IntPtr, string), Vector4> OrigV4 = new();
+        private static readonly HashSet<string> GlowLogged = new();
+
+        private static bool Has(string n, params string[] words) { foreach (var w in words) if (n.Contains(w)) return true; return false; }
+
+        private static List<(string name, string type)> Props(UnityEngine.VFX.VisualEffect v)
+        {
+            var asset = v.visualEffectAsset;
+            string key = asset != null ? asset.name : "?";
+            if (PropCache.TryGetValue(key, out var list)) return list;
+            list = new List<(string, string)>();
+            try
+            {
+                if (asset != null)
+                {
+                    var props = new Il2CppSystem.Collections.Generic.List<UnityEngine.VFX.VFXExposedProperty>();
+                    asset.GetExposedProperties(props);
+                    for (int i = 0; i < props.Count; i++) { var pr = props[i]; list.Add((pr.name, pr.type?.Name ?? "?")); }
+                }
+            }
+            catch { }
+            PropCache[key] = list;
+            return list;
+        }
+
+        // GlowScale / GlowIntensity on the settings inside a tracer's VFX graph, always from the game's original values.
+        internal static void GlowProps(UnityEngine.VFX.VisualEffect v, float k, float glow)
+        {
+            var used = Plugin.VerboseLog.Value ? new List<string>() : null;
+            foreach (var (name, type) in Props(v))
+            {
+                string n = name.ToLowerInvariant();
+                if (Has(n, "smoke", "lifetime", "rate", "count", "speed", "time", "length", "seed")) continue;
+                bool bright = Has(n, "intens", "emiss", "bright", "glow", "hdr", "exposure", "power");
+                bool colour = Has(n, "color", "colour", "tint");
+                bool size = Has(n, "size", "width", "radius", "scale", "thick");
+                try
+                {
+                    switch (type)
+                    {
+                        case "Single":
+                            if (bright) { VfxFloat(v, name, glow); used?.Add($"{name} x{glow:0.##}"); }
+                            else if (size) { VfxFloat(v, name, k); used?.Add($"{name} x{k:0.##}"); }
+                            break;
+                        case "Vector2":
+                            if (size) { VfxVec2(v, name, k); used?.Add($"{name} x{k:0.##}"); }
+                            break;
+                        case "Vector4":
+                        case "Color":
+                            if (colour || bright)
+                            {
+                                if (!v.HasVector4(name)) break;
+                                var key = (v.Pointer, name);
+                                if (!OrigV4.ContainsKey(key)) OrigV4[key] = v.GetVector4(name);
+                                var o = OrigV4[key];
+                                v.SetVector4(name, new Vector4(o.x * glow, o.y * glow, o.z * glow, o.w));   // HDR colour: rgb carries the brightness
+                                used?.Add($"{name} rgb x{glow:0.##}");
+                            }
+                            break;
+                        case "Gradient":
+                            if (colour || bright) { VfxAlpha(v, name, glow); used?.Add($"{name} alpha x{Math.Min(1f, glow):0.##}"); }
+                            break;
+                    }
+                }
+                catch { }
+            }
+            if (used != null)
+            {
+                string asset = v.visualEffectAsset != null ? v.visualEffectAsset.name : v.gameObject.name;
+                if (GlowLogged.Add(asset))
+                {
+                    var all = new List<string>(); foreach (var (nm, ty) in Props(v)) all.Add($"{nm} ({ty})");
+                    Plugin.L.LogInfo($"[Shells] glow effect '{asset}': settings: {(all.Count == 0 ? "none" : string.Join(", ", all))}");
+                    Plugin.L.LogInfo($"[Shells] glow effect '{asset}': changed: {(used.Count == 0 ? "nothing matched" : string.Join(", ", used))}");
+                }
+            }
+        }
+
         internal static void VfxBool(UnityEngine.VFX.VisualEffect v, string name, bool on, bool force)
         {
             try
@@ -720,7 +803,7 @@ namespace TankSquadPotatoVFX
             }
             catch { }
         }
-        internal static void ResetLog() => Logged.Clear();
+        internal static void ResetLog() { Logged.Clear(); GlowLogged.Clear(); }
 
         private static void DescribeVfx(UnityEngine.VFX.VisualEffect v)
         {
@@ -732,9 +815,9 @@ namespace TankSquadPotatoVFX
                 var sp = new Il2CppSystem.Collections.Generic.List<string>();
                 v.GetSpawnSystemNames(sp);
                 var b = new List<string>(); for (int i = 0; i < sp.Count; i++) b.Add(sp[i]);
-                Plugin.L.LogDebug($"[Shells]     '{v.gameObject.name}' particle systems: {string.Join(", ", a)}; spawners: {string.Join(", ", b)}");
+                Plugin.L.LogInfo($"[Shells]     '{v.gameObject.name}' particle systems: {string.Join(", ", a)}; spawners: {string.Join(", ", b)}");
             }
-            catch (Exception e) { Plugin.L.LogDebug("[Shells]     systems: " + e.Message); }
+            catch (Exception e) { Plugin.L.LogInfo("[Shells]     systems: " + e.Message); }
             try
             {
                 var asset = v.visualEffectAsset;
@@ -749,9 +832,9 @@ namespace TankSquadPotatoVFX
                     try { if (pr.type != null && pr.type.Name == "Single") val = "=" + v.GetFloat(pr.name).ToString("0.###"); } catch { }
                     a.Add($"{pr.name} ({pr.type?.Name}){val}");
                 }
-                Plugin.L.LogDebug($"[Shells]     '{v.gameObject.name}' settings: {(a.Count == 0 ? "none" : string.Join(", ", a))}");
+                Plugin.L.LogInfo($"[Shells]     '{v.gameObject.name}' settings: {(a.Count == 0 ? "none" : string.Join(", ", a))}");
             }
-            catch (Exception e) { Plugin.L.LogDebug("[Shells]     settings: " + e.Message); }
+            catch (Exception e) { Plugin.L.LogInfo("[Shells]     settings: " + e.Message); }
         }
 
         private static void DescribeInner(GameObject go, string what)
@@ -764,7 +847,7 @@ namespace TankSquadPotatoVFX
         private static void DescribeParts(GameObject go, string what)
         {
             var L = Plugin.L;
-            L.LogDebug($"[Shells] {what} '{go.name}':");
+            L.LogInfo($"[Shells] {what} '{go.name}':");
             foreach (var t in go.GetComponentsInChildren<Transform>(true))
             {
                 if (t == null) continue;
@@ -783,7 +866,7 @@ namespace TankSquadPotatoVFX
                 }
                 catch { }
                 string smoke = IsSmoke(t.gameObject.name + " " + string.Join(" ", parts)) ? "  <- smoke" : "";
-                L.LogDebug($"[Shells]   {t.gameObject.name}{(parts.Count > 0 ? ": " + string.Join(", ", parts) : "")}{smoke}");
+                L.LogInfo($"[Shells]   {t.gameObject.name}{(parts.Count > 0 ? ": " + string.Join(", ", parts) : "")}{smoke}");
             }
         }
     }

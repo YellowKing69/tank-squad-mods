@@ -1,4 +1,4 @@
-# Potato VFX 1.4.3
+# Potato VFX 1.4.4
 
 Lighter visual effects for Tank Squad: cleaner tracers, fewer smoke clouds, cheaper rocket trails.
 Harmony-only (no class injection). Settings are read live.
@@ -16,8 +16,8 @@ Harmony-only (no class injection). Settings are read live.
 |---|---|---|---|
 | RemoveSmoke | true | off | Removes the smoke trail behind tank shells (kept off even if the game switches it back on mid-flight). |
 | SmokeMatch | smoke | | Effect parts with this in their name count as smoke. |
-| GlowScale | 0.5 | 1 | Size of the shell glow. |
-| GlowIntensity | 1 | 1 | Below 1 = fainter, above 1 = brighter. |
+| GlowScale | 0.5 | 1 | Size of the shell glow (the glow effect and the shell). |
+| GlowIntensity | 1 | 1 | Brightness of the shell glow and its light: below 1 = fainter, 0 = none, above 1 = brighter. |
 
 **Your tank firing** `[Shells]`
 | Setting | Here | Game | |
@@ -40,7 +40,7 @@ Harmony-only (no class injection). Settings are read live.
 | Trails | true | on | Show their trails at all (off = best performance). |
 | Match | rocket,nebelwerfer,katyusha,calliope | | Trail names that count as rockets. |
 
-**Debug** `[Debug]`: `VerboseLog` (false) - writes diagnostic lines to the BepInEx log. Off = the mod logs nothing.
+**Debug** `[Debug]`: `VerboseLog` (false) - writes diagnostic lines to the BepInEx log, including each tracer's glow-effect settings and which ones the mod changed. Off = the mod logs nothing.
 
 ## Build
 
