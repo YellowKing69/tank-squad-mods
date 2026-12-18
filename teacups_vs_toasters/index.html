@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TeaCups vs Toasters</title>
+<link rel="icon" type="image/png" href="img/favicon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #9cc6e6; font-family: "Segoe UI", system-ui, sans-serif; color: #fff; user-select: none; }
+  canvas { display: block; }
+  #ov { position: fixed; inset: 0; pointer-events: none; }
+  .panel { position: fixed; background: rgba(15, 25, 20, 0.55); border-radius: 10px; padding: 8px 12px; text-shadow: 0 1px 2px #000a; font-size: 14px; pointer-events: none; }
+  #hud-left { top: 12px; left: 12px; min-width: 190px; }
+  #hud-left .big { font-size: 22px; font-weight: 700; }
+  #hud-left .warn { color: #ffb347; font-weight: 700; }
+  #hpbar { height: 6px; background: #0006; border-radius: 3px; margin-top: 6px; overflow: hidden; }
+  #hpbar div { height: 100%; background: #7ddc6a; width: 100%; }
+  #stats { top: 12px; right: 12px; text-align: right; line-height: 1.5; }
+  #ammo { bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; }
+  .shell { padding: 4px 10px; border-radius: 6px; border: 2px solid transparent; background: #0004; }
+  .shell.sel { border-color: #ffd35c; }
+  #reload { width: 140px; height: 8px; background: #0006; border-radius: 4px; overflow: hidden; }
+  #reload div { height: 100%; background: #ffd35c; }
+  #aids { bottom: 14px; left: 12px; font-size: 12px; line-height: 1.5; opacity: 0.9; }
+  #feed { top: 130px; left: 12px; text-align: left; font-size: 13px; line-height: 1.5; background: none; }
+  #msg { position: fixed; top: 28%; left: 50%; transform: translateX(-50%); font-size: 34px; font-weight: 800; letter-spacing: 1px; text-shadow: 0 2px 6px #000c; pointer-events: none; opacity: 0; transition: opacity 0.3s; white-space: nowrap; text-align: center; }
+  #msg small { display: block; font-size: 15px; font-weight: 500; text-align: center; letter-spacing: 0; }
+  #xray { position: fixed; right: 14px; top: 96px; width: min(40vw, 720px); height: min(25vw, 450px); border: 2px solid #4fa8d8; border-radius: 8px; display: none; pointer-events: none; box-sizing: border-box; }
+  #xray .xr-title { position: absolute; top: 6px; left: 10px; font-size: 13px; color: #9fdcff; font-weight: 700; letter-spacing: 1px; }
+  #xray .xr-lines { position: absolute; bottom: 30px; left: 10px; right: 10px; font-size: 11.5px; color: #d6ecff; line-height: 1.4; }
+  #xray .xr-verdict { position: absolute; bottom: 6px; left: 10px; font-size: 16px; font-weight: 800; }
+  #xray.death { left: 50%; right: auto; top: 50%; transform: translate(-50%, -50%); width: min(72vw, 1150px); height: min(45vw, 680px); border-color: #ff6b5b; border-width: 3px; }
+  #xray.death .xr-title { color: #ffb0a6; font-size: 16px; }
+  #xray.death .xr-lines { bottom: 64px; font-size: 13px; }
+  #xray.death .xr-verdict { bottom: 34px; font-size: 20px; }
+  #xray .xr-tip { position: absolute; bottom: 8px; left: 10px; right: 10px; font-size: 14px; color: #fff3c4; }
+  .ok { color: #7fd0ff; } .mid { color: #ffcf5c; } .bad { color: #ff6b5b; }
+  .screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #000; z-index: 10; }
+  .screen h1 { font-size: 64px; margin: 0 0 4px; letter-spacing: 3px; text-shadow: 0 4px 10px #0005; }
+  .logo { max-height: 32vh; max-width: 80vw; filter: drop-shadow(0 6px 12px #0004); margin-bottom: 4px; }
+  .logo.big { max-height: 60vh; }
+  .screen h2 { margin: 0 0 24px; font-weight: 400; opacity: 0.9; }
+  .cards { display: flex; gap: 24px; }
+  .card { width: 380px; background: #fff; color: #222; border-radius: 14px; overflow: hidden; cursor: pointer; box-shadow: 0 8px 24px #0004; transition: transform 0.15s; }
+  .card:hover { transform: translateY(-4px) scale(1.02); }
+  .card img { width: 100%; display: block; }
+  .card .t { padding: 10px 14px 14px; font-size: 14px; line-height: 1.4; }
+  .card .t b { font-size: 20px; display: block; margin-bottom: 4px; }
+  .opts { margin-top: 20px; background: #ffffff18; padding: 10px 16px; border-radius: 10px; font-size: 15px; display: flex; gap: 20px; align-items: center; }
+  .opts select { font-size: 14px; padding: 2px 6px; }
+  .keys { margin-top: 16px; font-size: 13px; opacity: 0.95; text-align: center; line-height: 1.6; }
+  #pause { display: none; background: #0008; cursor: pointer; }
+  #loading { z-index: 20; }
+</style>
+</head>
+<body>
+<canvas id="ov"></canvas>
+<div id="hud-left" class="panel" style="display:none">
+  <div class="big" id="h-name">Teacup</div>
+  <div id="h-speed">0 km/h</div>
+  <div id="h-mode"></div>
+  <div id="h-status" class="warn"></div>
+  <div id="hpbar"><div></div></div>
+</div>
+<div id="stats" class="panel" style="display:none"></div>
+<div id="feed" class="panel" style="display:none"></div>
+<div id="ammo" class="panel" style="display:none"></div>
+<div id="aids" class="panel" style="display:none"></div>
+<div id="msg"></div>
+<div id="xray"></div>
+
+<div id="loading" class="screen"><img class="logo big" src="img/logo.png" alt="TeaCups vs Toasters"><h2 id="load-text">Loading...</h2></div>
+
+<div id="menu" class="screen" style="display:none">
+  <img class="logo" src="img/logo.png" alt="TeaCups vs Toasters">
+  <h2>tank gunnery training</h2>
+  <div class="cards">
+    <div class="card" data-side="teacup"><img src="img/teacup.jpg" alt=""><div class="t" id="c-teacup"></div></div>
+    <div class="card" data-side="toaster"><img src="img/toaster.jpg" alt=""><div class="t" id="c-toaster"></div></div>
+  </div>
+  <div class="opts">
+    <label>Targets <select id="o-count"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>6</option></select></label>
+    <label>They <select id="o-mode"><option value="static">sit still</option><option value="move">drive about</option><option value="shoot" selected>drive and shoot back</option></select></label>
+  </div>
+  <div class="keys">
+    <b>W A S D</b> drive &middot; <b>mouse</b> aim &middot; <b>click / space</b> fire &middot; <b>1 / 2</b> APHE / HE &middot; <b>Shift</b> gunner sight &middot; <b>B</b> binoculars &middot; <b>wheel</b> zoom &middot; <b>Alt + wheel</b> sight range<br>
+    <b>T</b> pen indicator &middot; <b>R</b> range readout &middot; <b>X</b> x-ray replays on/off &middot; <b>Esc</b> pause
+  </div>
+</div>
+
+<div id="pause" class="screen"><h1>PAUSED</h1><h2>Click to carry on &middot; M for menu</h2></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

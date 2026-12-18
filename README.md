@@ -12,6 +12,12 @@ BepInEx 6 (IL2CPP) plugins, with their source.
 | [QuickCrew](QuickCrew/) | Shorter holds, faster hatch / visor / binocular transitions, seat and squad-attack hotkeys, AI gunner control |
 | [PotatoVFX](PotatoVFX/) | Lighter shell and MG tracers, barrel smoke and rocket-trail toggles |
 
+## Demos
+
+| Demo | What it is |
+|---|---|
+| [teacups_vs_toasters](teacups_vs_toasters/) | TeaCups vs Toasters: a small browser tank-gunnery game (Three.js, no build step). Run `run.bat` and it opens in your browser. |
+
 ## First-time setup (once per game install)
 
 1. Get BepInEx 6 bleeding edge: https://builds.bepinex.dev/projects/bepinex_be
