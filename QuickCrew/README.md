@@ -1,4 +1,4 @@
-# Quick Crew 2.2.1
+# Quick Crew 2.2.2
 
 Crew and turret quality-of-life for Tank Squad: shorter "hold to..." circles, faster hatch, visor and binocular
 transitions, seat hotkeys, squad attack orders, and control over the AI gunner in your own tank.

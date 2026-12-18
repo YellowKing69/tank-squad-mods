@@ -37,7 +37,7 @@ namespace TankSquadQuickCrew
     public class Plugin : BasePlugin
     {
         public const string Guid = "quickcrew.tanksquad";
-        public const string Version = "2.2.1";
+        public const string Version = "2.2.2";
 
         internal static ManualLogSource L;
 
@@ -781,26 +781,44 @@ namespace TankSquadQuickCrew
     [HarmonyPatch]
     internal static class PeekWaitShortener
     {
+        // The routines' compiled names end in a number that changes with game updates ("_InstantHide_d__234"),
+        // so they are found by the part before the number.
         private static readonly string[] StateMachines =
         {
-            "_InstantFullPeek_d__235", "_InstantHide_d__234", "_HandlePeekedSlotSwitch_d__192",
-            "_OpenedHatchToLowPeek_d__228", "_LowPeekToOpenedHatch_d__229", "_LowPeekToFullPeek_d__230",
-            "_RefreshVehicleFunctionallitiesOnPeek_d__236",
+            "_InstantFullPeek_d__", "_InstantHide_d__", "_HandlePeekedSlotSwitch_d__",
+            "_OpenedHatchToLowPeek_d__", "_LowPeekToOpenedHatch_d__", "_LowPeekToFullPeek_d__",
+            "_RefreshVehicleFunctionallitiesOnPeek_d__",
         };
+
+        private static Type Find(string prefix)
+        {
+            foreach (var t in typeof(CharacterInVehicleController).GetNestedTypes(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic))
+                if (t.Name.StartsWith(prefix, StringComparison.Ordinal) && t.Name.Length > prefix.Length && char.IsDigit(t.Name[prefix.Length])) return t;
+            return null;
+        }
+
+        private static List<System.Reflection.MethodBase> _targets;
+        private static List<System.Reflection.MethodBase> Targets()
+        {
+            if (_targets != null) return _targets;
+            _targets = new List<System.Reflection.MethodBase>();
+            foreach (var n in StateMachines)
+            {
+                var t = Find(n);
+                var m = t == null ? null : AccessTools.DeclaredMethod(t, "MoveNext");
+                if (m == null) { Plugin.L.LogWarning("Peek routine not found: " + n.TrimEnd('_', 'd')); continue; }
+                CurrentProp[t] = AccessTools.Property(t, "__2__current");
+                _targets.Add(m);
+            }
+            return _targets;
+        }
+
+        // nothing found (a game update renamed the routines): skip the patch instead of failing
+        private static bool Prepare() => Targets().Count > 0;
 
         private static readonly Dictionary<Type, System.Reflection.PropertyInfo> CurrentProp = new();
 
-        private static IEnumerable<System.Reflection.MethodBase> TargetMethods()
-        {
-            foreach (var n in StateMachines)
-            {
-                var t = typeof(CharacterInVehicleController).GetNestedType(n, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
-                var m = t == null ? null : AccessTools.DeclaredMethod(t, "MoveNext");
-                if (m == null) { Plugin.L.LogWarning("Peek coroutine not found: " + n); continue; }
-                CurrentProp[t] = AccessTools.Property(t, "__2__current");
-                yield return m;
-            }
-        }
+        private static IEnumerable<System.Reflection.MethodBase> TargetMethods() => Targets();
 
         private static void Postfix(object __instance, bool __result, System.Reflection.MethodBase __originalMethod)
         {
