@@ -51,3 +51,12 @@ Originals live in `..\sounds\`; copies are in `game\sounds\`.
 `js/main.js` loop, cameras, HUD · `js/tank.js` vehicles, treads, turret · `js/ballistics.js` shells and pen ·
 `js/xray.js` hit replay · `js/terrain.js` hills and trees · `js/fx.js` smoke · `js/ai.js` opponents · `js/audio.js`.
 Models are copies of `..\prepped\*.glb` in `models/`; copy them again after re-prepping.
+
+## SketchFab Credits for Models
+Toaster: blkelly (CC BY 4.0)
+Tea cup: Saba.Lanchava (CC BY 4.0)
+Gingerbread man: Jamick C (CC BY 4.0)
+Tank helmet: mustard gas (Sketchfab Standard)
+Flak 8.8: SlavikMyakish (CC BY 4.0)
+PaK 40 / ZiS-3: Pavluha (CC BY 4.0)
+Tracks: blaze71643 (CC BY 4.0)
