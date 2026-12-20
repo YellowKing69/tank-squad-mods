@@ -1,4 +1,4 @@
-// Plain Web Audio with the sound files in sounds/.
+// Plain Web Audio with the supplied sound files in game/sounds/.
 // Names: engine_slow (engine loop), inside_gunenr_sight_shot (own gun, heard from the sight),
 // outsideexplosion (a gun heard from outside), hit (the player is hit).
 // Optional extras are loaded if present (hit_pen, hit_ricochet, hit_nonpen, explosion, ground_hit, crew_break, reload_done).

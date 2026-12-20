@@ -3,6 +3,10 @@
 A little browser tank-gunnery trainer: teacups (T-34's 76.2 mm F-34) vs toasters (Tiger's 8.8 cm KwK 36) on 1 km of low-poly hills.
 Three.js, plain Lambert shading, no build step, no plug-ins.
 
+![The gingerbread crew in their padded tanker helmets, on the teacup and the toaster](img/crew_helmet.jpg)
+
+Model credits and licenses are in `CREDITS.md`.
+
 ## Run it
 Double-click `run.bat`. Nothing to install: it uses Node if the PC has it, otherwise a tiny PowerShell server built into Windows (`serve.ps1`). It starts a tiny local server and opens
 http://localhost:8123. Browsers will not load the `.glb` models straight from a file, so the server is needed.
@@ -45,18 +49,8 @@ Close the black window to stop it.
   muffled with range (about 3 % at 1 km), and it arrives late at the speed of sound (~3 s at 1 km).
 - `hit.wav`: you are hit.
 - Optional extras, silent if missing: `hit_pen`, `hit_ricochet`, `hit_nonpen`, `explosion`, `ground_hit`, `crew_break`, `reload_done`.
-Originals live in `..\sounds\`; copies are in `game\sounds\`.
 
 ## Files
 `js/main.js` loop, cameras, HUD · `js/tank.js` vehicles, treads, turret · `js/ballistics.js` shells and pen ·
 `js/xray.js` hit replay · `js/terrain.js` hills and trees · `js/fx.js` smoke · `js/ai.js` opponents · `js/audio.js`.
-Models are copies of `..\prepped\*.glb` in `models/`; copy them again after re-prepping.
-
-## SketchFab Credits for Models
-Toaster: blkelly (CC BY 4.0)
-Tea cup: Saba.Lanchava (CC BY 4.0)
-Gingerbread man: Jamick C (CC BY 4.0)
-Tank helmet: mustard gas (Sketchfab Standard)
-Flak 8.8: SlavikMyakish (CC BY 4.0)
-PaK 40 / ZiS-3: Pavluha (CC BY 4.0)
-Tracks: blaze71643 (CC BY 4.0)
+Models are in `models/`.
