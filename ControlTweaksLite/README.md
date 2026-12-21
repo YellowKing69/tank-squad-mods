@@ -1,4 +1,4 @@
-# Control Tweaks Lite 1.0.0
+# Control Tweaks Lite 1.1.0
 
 Aiming and camera tweaks for Tank Squad that keep the game's own gunner sights: its four zoom levels
 (25, 15, 10, 5), its reticles and its range tables are not changed. Harmony-only (no class injection).
@@ -18,20 +18,6 @@ Settings are read live.
 | ZoomScaling | fov | fov = the same on-screen aim speed at every zoom step; game = the game's own curve. |
 | ZoomCurve | 1.9 | Gunner sight and third person: 1 = same on-screen speed at every zoom, above 1 = slower when zoomed in. |
 | MouseSmoothing | 1 | Smoothing of normal mouse aiming, in seconds (gunner sight and third person). 0 = off (game). |
-
-**Gunner-sight turret inertia** `[GunnerAim]` - manual aiming in the gunner sight: the mouse moves a target and
-the turret follows it, spinning up to its real traverse speed and braking onto the target.
-| Setting | Default | |
-|---|---|---|
-| TurretInertia | true | Switch it on / off (off = the game's instant turning). |
-| TraverseSpeed | 1 | Top speed as a multiple of the tank's real traverse speed. |
-| AlsoElevation | true | Give gun elevation the same inertia. |
-| SpinUpSeconds | 2 | Time to reach top speed (and to brake) at the narrowest zoom. |
-| SpinUpFovWide | 15 | At this zoom and wider the turret turns instantly. |
-| SpinUpFovNarrow | 5 | Zoom with the full SpinUpSeconds (the game's narrowest). |
-| SpinUpCurve | 1.7 | How the spin-up grows between the two (1 = straight line). |
-
-With the defaults the spin-up is: FOV 25 and 15 - instant, FOV 10 - about 0.6 s, FOV 5 - 2 s.
 
 **Commander views** `[Cupola]`, `[Binoculars]`
 | Setting | Default | |

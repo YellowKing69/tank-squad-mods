@@ -1,7 +1,7 @@
 // Tank Squad - Control Tweaks Lite (BepInEx 6 IL2CPP plugin)
 // Uses the game's own four gunner zoom levels and its own sights and range tables.
 // - Turret aim speed per zoom step: even on-screen speed (ZoomScaling = fov) with an adjustable curve.
-// - Normal mouse aiming smoothing; gunner-sight turret inertia.
+// - Normal mouse aiming smoothing.
 // - Commander cupola / head-out mouse speed per zoom; steadied binoculars.
 // - Gun firing camera shake strength.
 // - Item hotkeys, order line look, aim pointer.
@@ -21,7 +21,7 @@ namespace TankSquadControlTweaksLite
     public class Plugin : BasePlugin
     {
         public const string Guid = "controltweakslite.tanksquad";
-        public const string Version = "1.0.0";
+        public const string Version = "1.1.0";
 
         internal static ManualLogSource L;
         internal static Plugin Instance;
@@ -42,13 +42,19 @@ namespace TankSquadControlTweaksLite
         internal static ConfigEntry<bool> ShowAimPointer, ItemWheel, ItemWheelInvert, ItemKeysEnabled;
         internal static ConfigEntry<string> ItemList, ItemModifier;
         internal static ConfigEntry<bool> VerboseLog;
-        internal static ConfigEntry<bool> GaOn, GaElevation;
-        internal static ConfigEntry<float> GaSpeed, GaSpinUp, GaSpinCurve, GaFovWide, GaFovNarrow;
 
         public override void Load()
         {
             L = Log;
             Instance = this;
+
+            // Gunner-sight turret inertia is in the game itself now (1.1.0): drop the old [GunnerAim] settings.
+            try
+            {
+                var od = AccessTools.Property(typeof(ConfigFile), "OrphanedEntries")?.GetValue(Config) as Dictionary<ConfigDefinition, string>;
+                if (od != null) foreach (var k in new List<ConfigDefinition>(od.Keys)) if (k.Section == "GunnerAim") od.Remove(k);
+            }
+            catch { }
 
             ZoomScaling = Config.Bind("Aiming", "ZoomScaling", "fov",
                 "game = game curve. fov = same on-screen aim speed at every zoom step.");
@@ -92,21 +98,6 @@ namespace TankSquadControlTweaksLite
             ItemWheelInvert = Config.Bind("ItemHotkeys", "InvertWheel", false,
                 "false = scrolling down goes to the next item in the list (1 -> 2), true = the other way.");
 
-            GaOn = Config.Bind("GunnerAim", "TurretInertia", true,
-                "Manual gunner-sight aiming (not vector aiming) gets turret inertia: the mouse moves a target and the turret follows it, spinning up to its real traverse speed and braking onto the target, like vector aiming. false = game behaviour (the turret follows the mouse instantly).");
-            GaSpeed = Config.Bind("GunnerAim", "TraverseSpeed", 1f,
-                new ConfigDescription("Top traverse speed as a multiple of the tank's real traverse speed (from its full-rotation time). 1 = real.", new AcceptableValueRange<float>(0.25f, 5f)));
-            GaSpinUp = Config.Bind("GunnerAim", "SpinUpSeconds", 2f,
-                new ConfigDescription("Time the turret takes to reach top speed (and to brake from it) at the narrowest zoom (see SpinUpCurve). Lower = snappier, higher = heavier.", new AcceptableValueRange<float>(0.02f, 3f)));
-            GaSpinCurve = Config.Bind("GunnerAim", "SpinUpCurve", 1.7f,
-                new ConfigDescription("Spin-up time follows the zoom: 0 s at SpinUpFovWide, SpinUpSeconds at SpinUpFovNarrow, along this curve (1 = straight line, above 1 = stays light until the narrower zooms). 0 = SpinUpSeconds at every zoom.", new AcceptableValueRange<float>(0f, 5f)));
-            GaFovWide = Config.Bind("GunnerAim", "SpinUpFovWide", 15f,
-                new ConfigDescription("Zoom (FOV) where spin-up starts: at this zoom and wider the turret turns instantly (still at its top speed). Gunner zoom levels: 25, 15, 10, 5.", new AcceptableValueRange<float>(1f, 90f)));
-            GaFovNarrow = Config.Bind("GunnerAim", "SpinUpFovNarrow", 5f,
-                new ConfigDescription("Zoom (FOV) with the full SpinUpSeconds. The game's narrowest gunner zoom: 5.", new AcceptableValueRange<float>(1f, 90f)));
-            GaElevation = Config.Bind("GunnerAim", "AlsoElevation", true,
-                "Also give gun elevation the same inertia (it uses the gun's own elevation speed).");
-
             VerboseLog = Config.Bind("Debug", "VerboseLog", false,
                 "Write diagnostic lines to the log.");
 
@@ -122,7 +113,6 @@ namespace TankSquadControlTweaksLite
             try { harmony.PatchAll(typeof(CupolaBalance)); } catch (Exception e) { L.LogWarning("Cupola balance patch failed: " + e.Message); }
             try { harmony.PatchAll(typeof(CupolaLook)); } catch (Exception e) { L.LogWarning("Cupola look patch failed: " + e.Message); }
             try { harmony.PatchAll(typeof(Binoculars)); } catch (Exception e) { L.LogWarning("Binoculars patch failed: " + e.Message); }
-            try { harmony.PatchAll(typeof(GunnerAim)); } catch (Exception e) { L.LogWarning("Gunner aim patch failed: " + e.Message); }
             try { harmony.PatchAll(typeof(MouseSmooth)); } catch (Exception e) { L.LogWarning("Mouse smoothing patches failed: " + e.Message); }
             try
             {
